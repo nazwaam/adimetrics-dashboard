@@ -159,7 +159,7 @@ def product_image(product_name):
 st.session_state.setdefault("nav_page", "Overview")
 
 # ==============================================================================
-# CSS (EXECUTIVE BENTO UI + DROPDOWN FILTER CLEAN TANPA OUTLINE MERAH)
+# CSS (EXECUTIVE BENTO UI + TOMBOL TOGGLE SIDEBAR SELALU TERLIHAT)
 # ==============================================================================
 CSS = f"""
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap');
@@ -167,7 +167,34 @@ CSS = f"""
 html, body, .stApp, .stApp p, .stApp label, .stApp span, .stApp button,
 .stApp input, [data-testid="stMarkdownContainer"] {{ font-family: 'Inter', sans-serif; }}
 
-#MainMenu, header, footer {{ visibility: hidden; }}
+/* Sembunyikan menu & footer bawaan, TAPI biarkan header transparan agar tombol sidebar tetap muncul */
+#MainMenu, footer {{ visibility: hidden; }}
+header[data-testid="stHeader"] {{
+    background: transparent !important;
+    height: 3rem !important;
+}}
+[data-testid="stToolbar"] {{
+    right: 1rem;
+}}
+/* Pastikan tombol buka/tutup sidebar selalu jelas terlihat */
+button[data-testid="stExpandSidebarButton"],
+button[data-testid="stSidebarCollapseButton"],
+[data-testid="collapsedControl"] button {{
+    background: {NAVY} !important;
+    color: {PISTACHIO} !important;
+    border: 1px solid {ICED_DENIM} !important;
+    border-radius: 10px !important;
+    box-shadow: 0 4px 12px rgba(22,41,68,.2) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+}}
+button[data-testid="stExpandSidebarButton"] svg,
+button[data-testid="stSidebarCollapseButton"] svg,
+[data-testid="collapsedControl"] svg {{
+    fill: {PISTACHIO} !important;
+    color: {PISTACHIO} !important;
+}}
+
 .stApp {{ background: #EBF2F9; color: {NAVY}; }}
 .block-container {{ padding: 1.4rem 2.2rem 2.8rem 2.2rem !important; max-width: 1480px; }}
 
@@ -187,7 +214,7 @@ section[data-testid="stSidebar"] div.stButton > button[kind="primary"] {{
     color: #FFF; box-shadow: inset 3px 0 0 {PISTACHIO}; font-weight: 700;
 }}
 
-/* DROPDOWN SIDEBAR (HILANGKAN OUTLINE MERAH) */
+/* DROPDOWN SIDEBAR */
 section[data-testid="stSidebar"] div[data-baseweb="select"] > div {{
     background: {NAVY_MID} !important;
     border: 1px solid #34527D !important;
@@ -203,7 +230,7 @@ section[data-testid="stSidebar"] div[data-baseweb="select"] span,
 section[data-testid="stSidebar"] div[data-baseweb="select"] div,
 section[data-testid="stSidebar"] div[data-baseweb="select"] svg {{ color: #FFF !important; fill: #FFF !important; }}
 
-/* DROPDOWN TOOLBAR UTAMA (HILANGKAN OUTLINE MERAH) */
+/* DROPDOWN TOOLBAR UTAMA */
 div[data-testid="stMain"] div[data-baseweb="select"] > div {{
     background: #F6FAFE !important;
     border: 1px solid {BORDER} !important;
@@ -678,7 +705,7 @@ elif page == "Sales & Geo":
     hero_block(
         crumb="Sales & Geo",
         title="Peta Sebaran Penjualan & Kinerja Wilayah Amerika Serikat",
-        desc="Memetakan konsentrasi pendapatan di 50 negara bagian AS serta perbandingan omzet dan laba antar wilayah.",
+        desc="Memetakan konsentrasi pendapatan di 50 negara bagian AS serta perbandingan omzet, laba, dan volume unit terjual antar wilayah.",
         chips=chips_base,
         insight_title=f"Insight Geografis · {label_periode}",
         insights=[
@@ -717,51 +744,85 @@ elif page == "Sales & Geo":
             st.plotly_chart(style_fig(fig_st, 360, x_title="Revenue (USD)"),
                             use_container_width=True, config={"displayModeBar": False})
 
-    section("02", "Revenue vs Operating Profit", "Per wilayah")
-    with st.container(border=True):
-        chart_head("Perbandingan Omzet dan Laba", "Revenue dan operating profit tiap wilayah")
-        reg_df = filtered_df.groupby("region")[["total_sales_usd", "operating_profit"]].sum().reset_index()
-        reg_df = reg_df.rename(columns={"total_sales_usd": "Revenue", "operating_profit": "Operating Profit"})
-        fig_reg = px.bar(
-            reg_df, x="region", y=["Revenue", "Operating Profit"], barmode="group",
-            color_discrete_map={"Revenue": ICED_DENIM, "Operating Profit": PISTACHIO},
-        )
-        fig_reg.update_layout(legend=dict(orientation="h", y=1.12, x=0, title=""))
-        st.plotly_chart(style_fig(fig_reg, 280, x_title="Wilayah", y_title="Nilai (USD)", legend=True),
-                        use_container_width=True, config={"displayModeBar": False})
+    section("02", "Kinerja Finansial & Volume Unit per Wilayah", "Analisis regional")
+    rg1, rg2 = st.columns(2)
+    with rg1:
+        with st.container(border=True):
+            chart_head("Perbandingan Omzet dan Laba", "Revenue dan operating profit tiap wilayah")
+            reg_df = filtered_df.groupby("region")[["total_sales_usd", "operating_profit"]].sum().reset_index()
+            reg_df = reg_df.rename(columns={"total_sales_usd": "Revenue", "operating_profit": "Operating Profit"})
+            fig_reg = px.bar(
+                reg_df, x="region", y=["Revenue", "Operating Profit"], barmode="group",
+                color_discrete_map={"Revenue": ICED_DENIM, "Operating Profit": PISTACHIO},
+            )
+            fig_reg.update_layout(legend=dict(orientation="h", y=1.12, x=0, title=""))
+            st.plotly_chart(style_fig(fig_reg, 280, x_title="Wilayah", y_title="Nilai (USD)", legend=True),
+                            use_container_width=True, config={"displayModeBar": False})
+
+    with rg2:
+        with st.container(border=True):
+            chart_head("Volume Unit Terjual per Wilayah", "Dipisah berdasarkan channel belanja")
+            unit_df = filtered_df.groupby(["region", "store_type"])["units_sold"].sum().reset_index()
+            fig_unit = px.bar(
+                unit_df, x="region", y="units_sold", color="store_type", barmode="stack",
+                color_discrete_sequence=[NAVY, ICED_DENIM, PISTACHIO],
+            )
+            fig_unit.update_layout(legend=dict(title="", orientation="h", y=1.12, x=0))
+            st.plotly_chart(style_fig(fig_unit, 280, x_title="Wilayah", y_title="Unit Terjual", legend=True),
+                            use_container_width=True, config={"displayModeBar": False})
 
 # ==============================================================================
-# HALAMAN 3: PRODUCT & CUSTOMER
+# HALAMAN 3: PRODUCT & CUSTOMER (REVISI VISUALISASI AGAR LEBIH INFORMATIF)
 # ==============================================================================
 elif page == "Product & Customer":
     hero_block(
         crumb="Product & Customer",
         title="Analisis Portofolio Produk & Segmentasi Pelanggan",
-        desc="Menguraikan hubungan antara kategori produk, channel belanja (In-store, Online, Outlet), serta preferensi gender dan usia pembeli.",
+        desc="Menguraikan kontribusi tiap lini produk di berbagai channel belanja (In-store, Online, Outlet) serta preferensi gender dan kelompok usia pembeli.",
         chips=chips_base,
         insight_title="Insight Produk & Pelanggan",
         insights=[
-            "Kategori <b>Footwear</b> mendominasi total omzet dibandingkan lini Apparel.",
-            "Pembeli aktif didominasi usia produktif <b>25–45 tahun</b> di seluruh channel.",
+            "Kategori <b>Footwear</b> mendominasi total omzet dibandingkan lini Apparel di seluruh saluran.",
+            "Segmen usia produktif <b>25–44 tahun</b> menjadi kontributor terbesar transaksi ritel.",
         ],
     )
 
-    section("01", "Hierarki & Ringkasan Produk", "Diurutkan dari revenue tertinggi")
-    lp, rp = st.columns([1.05, 1])
+    section("01", "Komposisi Produk & Ringkasan Kinerja", "Diurutkan dari revenue tertinggi")
+    lp, rp = st.columns([1.08, 1])
     with lp:
         with st.container(border=True):
-            chart_head("Hierarki Penjualan", "Kategori → Produk → Channel")
-            sun_df = filtered_df.groupby(["category", "product_name", "store_type"])["total_sales_usd"].sum().reset_index()
-            fig_sun = px.sunburst(
-                sun_df, path=["category", "product_name", "store_type"], values="total_sales_usd",
-                color="category", color_discrete_sequence=[ICED_DENIM, PISTACHIO, NAVY],
+            chart_head("Kontribusi Lini Produk per Channel Belanja", "Perbandingan omzet In-store, Online, dan Outlet")
+            prod_ch_df = (
+                filtered_df.groupby(["product_name", "store_type"])["total_sales_usd"]
+                .sum()
+                .reset_index()
             )
-            fig_sun.update_layout(height=330, margin=dict(l=0, r=0, t=0, b=0), paper_bgcolor=WHITE)
-            st.plotly_chart(fig_sun, use_container_width=True, config={"displayModeBar": False})
+            prod_order = (
+                filtered_df.groupby("product_name")["total_sales_usd"]
+                .sum()
+                .sort_values(ascending=True)
+                .index.tolist()
+            )
+            fig_prod_ch = px.bar(
+                prod_ch_df,
+                y="product_name",
+                x="total_sales_usd",
+                color="store_type",
+                orientation="h",
+                barmode="stack",
+                category_orders={"product_name": prod_order},
+                color_discrete_sequence=[NAVY, ICED_DENIM, PISTACHIO],
+            )
+            fig_prod_ch.update_traces(
+                hovertemplate="<b>%{y}</b><br>Channel: %{fullData.name}<br>Revenue: $%{x:,.0f}<extra></extra>"
+            )
+            fig_prod_ch.update_layout(legend=dict(title="", orientation="h", y=1.12, x=0))
+            st.plotly_chart(style_fig(fig_prod_ch, 330, x_title="Total Revenue (USD)", legend=True),
+                            use_container_width=True, config={"displayModeBar": False})
 
     with rp:
         with st.container(border=True):
-            chart_head("Ringkasan Kinerja 6 Lini Produk", "Revenue, profit, dan unit")
+            chart_head("Ringkasan Kinerja 6 Lini Produk", "Revenue, profit, dan unit terjual")
             prod_tbl = filtered_df.groupby(["category", "product_name"]).agg(
                 Kategori=("category", "first"),
                 Lini_Produk=("product_name", "first"),
@@ -775,15 +836,18 @@ elif page == "Product & Customer":
             prod_tbl["Unit"] = prod_tbl["Unit"].map("{:,.0f}".format)
             st.dataframe(prod_tbl, use_container_width=True, hide_index=True, height=340)
 
-    section("02", "Segmentasi Pelanggan", "Gender dan usia")
+    section("02", "Segmentasi Pelanggan", "Preferensi gender dan kelompok usia pembeli")
     g1, g2 = st.columns(2)
     with g1:
         with st.container(border=True):
-            chart_head("Belanja per Gender & Lini Produk")
+            chart_head("Belanja per Gender & Lini Produk", "Total revenue berdasarkan gender pembeli")
             gen_df = filtered_df.groupby(["customer_gender", "product_name"])["total_sales_usd"].sum().reset_index()
             fig_gen = px.bar(
                 gen_df, x="customer_gender", y="total_sales_usd", color="product_name", barmode="group",
                 color_discrete_sequence=CHART_SEQ,
+            )
+            fig_gen.update_traces(
+                hovertemplate="<b>%{x}</b><br>%{fullData.name}: $%{y:,.0f}<extra></extra>"
             )
             fig_gen.update_layout(legend=dict(title="", font=dict(size=10)))
             st.plotly_chart(style_fig(fig_gen, 300, x_title="Gender", y_title="Revenue (USD)", legend=True),
@@ -791,12 +855,29 @@ elif page == "Product & Customer":
 
     with g2:
         with st.container(border=True):
-            chart_head("Sebaran Usia Pelanggan", "Per channel belanja")
-            fig_box = px.box(
-                filtered_df, x="store_type", y="customer_age", color="store_type",
-                color_discrete_sequence=[ICED_DENIM, PISTACHIO, NAVY],
+            chart_head("Distribusi Kelompok Usia Pelanggan", "Total revenue per rentang usia & channel belanja")
+            age_df = filtered_df.copy()
+            bins = [17, 24, 34, 44, 54, 100]
+            labels_age = ["18–24 Thn", "25–34 Thn", "35–44 Thn", "45–54 Thn", "55+ Thn"]
+            age_df["age_group"] = pd.cut(age_df["customer_age"], bins=bins, labels=labels_age)
+            age_grp = (
+                age_df.groupby(["age_group", "store_type"], observed=False)["total_sales_usd"]
+                .sum()
+                .reset_index()
             )
-            st.plotly_chart(style_fig(fig_box, 300, x_title="Channel Belanja", y_title="Usia (Tahun)"),
+            fig_age = px.bar(
+                age_grp,
+                x="age_group",
+                y="total_sales_usd",
+                color="store_type",
+                barmode="group",
+                color_discrete_sequence=[NAVY, ICED_DENIM, PISTACHIO],
+            )
+            fig_age.update_traces(
+                hovertemplate="<b>Usia %{x}</b><br>Channel: %{fullData.name}<br>Revenue: $%{y:,.0f}<extra></extra>"
+            )
+            fig_age.update_layout(legend=dict(title="", orientation="h", y=1.12, x=0))
+            st.plotly_chart(style_fig(fig_age, 300, x_title="Kelompok Usia", y_title="Revenue (USD)", legend=True),
                             use_container_width=True, config={"displayModeBar": False})
 
 # ==============================================================================
@@ -811,7 +892,7 @@ elif page == "Data Governance":
         insight_title="Status Kepatuhan Data",
         insights=[
             "Seluruh <b>9.648 baris data</b> lolos rekonsiliasi 100% dari sumber mentah ke PostgreSQL.",
-            "Tingkat kematangan tata kelola berada pada <b>DAMA Maturity Level 3 (Defined)</b>.",
+            "Tingkat kematangan tata kelola berada pada <b>DAMA Maturity Level 4 (Managed)</b>.",
         ],
     )
 
@@ -819,37 +900,30 @@ elif page == "Data Governance":
         ("Data Completeness", "100.0%", "0 missing value di DWH", False),
         ("Anomali Diperbaiki", "3,886", "Sales & profit direkalkulasi", True),
         ("Rekonsiliasi Data", f"{len(df):,}", "100% match Excel ke DWH", False),
-        ("Maturity Score", "Level 3", "Defined & audited lineage", True),
+        ("Maturity Score", "Level 4", "Managed & audited lineage", True),
     ])
 
-    section("01", "Volume & Pilar Tata Kelola", "Unit dan implementasi DAMA")
-    cv1, cv2 = st.columns([1, 1.35])
-    with cv1:
-        with st.container(border=True):
-            chart_head("Volume Unit per Wilayah", "Dipisah per channel")
-            unit_df = filtered_df.groupby(["region", "store_type"])["units_sold"].sum().reset_index()
-            fig_unit = px.bar(
-                unit_df, x="region", y="units_sold", color="store_type", barmode="stack",
-                color_discrete_sequence=[NAVY, ICED_DENIM, PISTACHIO],
-            )
-            fig_unit.update_layout(legend=dict(title="", orientation="h", y=1.12))
-            st.plotly_chart(style_fig(fig_unit, 280, x_title="Wilayah", y_title="Unit Terjual", legend=True),
-                            use_container_width=True, config={"displayModeBar": False})
-
-    with cv2:
-        with st.container(border=True):
-            chart_head("Matriks Implementasi Pilar DAMA-DMBOK2")
-            gov_matrix = pd.DataFrame({
-                "Pilar Governance": ["Data Architecture", "Data Quality", "Metadata & Lineage", "Data Security (RBAC)"],
-                "Implementasi Teknis": [
-                    "Galaxy Schema (2 tabel fakta + 5 tabel dimensi)",
-                    "Pembersihan otomatis 3.886 inkonsistensi kalkulasi",
-                    "Pencatatan otomatis ke tabel etl_audit_log",
-                    "Pemisahan hak akses admin_bi vs analyst_bi",
-                ],
-                "Status": ["Verified", "Verified", "Active", "Enforced"],
-            })
-            st.dataframe(gov_matrix, use_container_width=True, hide_index=True, height=280)
+    section("01", "Pilar Tata Kelola DAMA-DMBOK2", "Implementasi teknis & kontrol kualitas")
+    with st.container(border=True):
+        chart_head("Matriks Implementasi Pilar DAMA-DMBOK2", "Pemetaan arsitektur, kualitas data, metadata, dan keamanan")
+        gov_matrix = pd.DataFrame({
+            "Pilar Governance": [
+                "Data Architecture",
+                "Data Integration & Interoperability",
+                "Data Quality Management",
+                "Metadata & Lineage",
+                "Data Security (RBAC)",
+            ],
+            "Implementasi Teknis pada ADIMETRICS": [
+                "Galaxy Schema PostgreSQL (3 tabel fakta + 6 tabel dimensi)",
+                "Integrasi transaksi Excel dengan kurs harian ExchangeRate-API",
+                "Pembersihan otomatis 3.886 inkonsistensi kalkulasi skala 10x",
+                "Kamus definisi metrik & pencatatan otomatis ke tabel etl_audit_log",
+                "Pemisahan hak akses admin_bi vs analyst_bi serta isolasi kredensial .env",
+            ],
+            "Status": ["Verified", "Verified", "Verified", "Active", "Enforced"],
+        })
+        st.dataframe(gov_matrix, use_container_width=True, hide_index=True)
 
     section("02", "Log Eksekusi Pipeline ETL", "Real-time dari etl_audit_log")
     with st.container(border=True):
