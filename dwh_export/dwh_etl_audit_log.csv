@@ -1,0 +1,2 @@
+log_id,run_timestamp,pipeline_name,rows_extracted,rows_anomalies_fixed,rows_loaded,status
+1,2026-11-18 10:53:25.333810,ETL_Adidas_DWH_Galaxy,9648,3886,9648,Success
