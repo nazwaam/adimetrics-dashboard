@@ -895,18 +895,18 @@ elif page == "Product & Customer":
                             use_container_width=True, config={"displayModeBar": False})
 
 # ==============================================================================
-# HALAMAN 4: DATA GOVERNANCE
+# HALAMAN 4: DATA GOVERNANCE (DILENGKAPI DATA DICTIONARY / KAMUS DATA)
 # ==============================================================================
 elif page == "Data Governance":
     hero_block(
         crumb="DAMA-DMBOK2 & ETL Audit Trail",
-        title="Tata Kelola Data Warehouse & Riwayat Eksekusi ETL",
-        desc="Dokumentasi penerapan DAMA-DMBOK2 meliputi pembersihan otomatis 3.886 anomali kalkulasi, pemodelan Galaxy Schema, keamanan RBAC, dan log audit ETL.",
-        chips=[("Galaxy Schema", False), ("RBAC", False), ("ETL Audit", True)],
-        insight_title="Status Kepatuhan Data",
+        title="Tata Kelola Data Warehouse, Kamus Data & Audit ETL",
+        desc="Dokumentasi penerapan DAMA-DMBOK2 meliputi pembersihan otomatis 3.886 anomali kalkulasi, pemodelan Galaxy Schema, kamus data metadata, keamanan RBAC, dan log audit ETL.",
+        chips=[("Galaxy Schema", False), ("Data Dictionary", False), ("RBAC", False), ("ETL Audit", True)],
+        insight_title="Status Kepatuhan & Evaluasi DGMA",
         insights=[
             "Seluruh <b>9.648 baris data</b> lolos rekonsiliasi 100% dari sumber mentah ke PostgreSQL.",
-            "Tingkat kematangan tata kelola berada pada <b>DAMA Maturity Level 4 (Managed)</b>.",
+            "Skor evaluasi DAMA-DMBOK2 Sesi 2 mencapai <b>5,00 / 5,00 (Level 5 – Optimized)</b>.",
         ],
     )
 
@@ -914,7 +914,7 @@ elif page == "Data Governance":
         ("Data Completeness", "100.0%", "0 missing value di DWH", False),
         ("Anomali Diperbaiki", "3,886", "Sales & profit direkalkulasi", True),
         ("Rekonsiliasi Data", f"{len(df):,}", "100% match Excel ke DWH", False),
-        ("Maturity Score", "Level 4", "Managed & audited lineage", True),
+        ("Maturity Score", "5.00 / 5", "Level 5 · Optimized (Sesi 2)", True),
     ])
 
     section("01", "Pilar Tata Kelola DAMA-DMBOK2", "Implementasi teknis & kontrol kualitas")
@@ -932,13 +932,64 @@ elif page == "Data Governance":
                 "Galaxy Schema PostgreSQL (3 tabel fakta + 6 tabel dimensi)",
                 "Integrasi transaksi Excel dengan kurs harian ExchangeRate-API",
                 "Pembersihan otomatis 3.886 inkonsistensi kalkulasi skala 10x",
-                "Kamus definisi metrik & pencatatan otomatis ke tabel etl_audit_log",
+                "Kamus Data (Data Dictionary) & pencatatan otomatis ke etl_audit_log",
                 "Pemisahan hak akses admin_bi vs analyst_bi serta isolasi kredensial .env",
             ],
             "Status": ["Verified", "Verified", "Verified", "Active", "Enforced"],
         })
         st.dataframe(gov_matrix, use_container_width=True, hide_index=True)
 
-    section("02", "Log Eksekusi Pipeline ETL", "Real-time dari etl_audit_log")
+    section("02", "Kamus Data (Data Dictionary) & Definisi Metrik", "Standar metadata tabel fakta & dimensi")
+    with st.container(border=True):
+        chart_head("Data Dictionary Skema DWH ADIMETRICS", "Definisi teknis kolom utama, sumber data, dan aturan bisnis")
+        data_dict = pd.DataFrame({
+            "Nama Atribut / Metrik": [
+                "total_sales_usd",
+                "total_sales_idr",
+                "operating_profit",
+                "operating_margin",
+                "units_sold",
+                "store_type",
+                "product_name",
+                "region & state",
+                "customer_age & gender",
+            ],
+            "Tabel DWH": [
+                "fact_sales",
+                "fact_sales",
+                "fact_sales",
+                "fact_sales",
+                "fact_sales",
+                "dim_store",
+                "dim_product",
+                "dim_store",
+                "dim_customer",
+            ],
+            "Tipe Data": [
+                "NUMERIC(14,2)",
+                "NUMERIC(18,2)",
+                "NUMERIC(14,2)",
+                "NUMERIC(5,4)",
+                "INTEGER",
+                "VARCHAR(30)",
+                "VARCHAR(100)",
+                "VARCHAR(100)",
+                "INT / VARCHAR(20)",
+            ],
+            "Definisi & Aturan Transformasi ETL": [
+                "Nilai penjualan kotor dalam USD (Price per Unit × Units Sold; 3.886 anomali skala 10x telah dikoreksi).",
+                "Konversi nilai penjualan ke Rupiah berdasarkan kurs harian real-time ExchangeRate-API saat siklus ETL.",
+                "Laba operasional bersih (Total Sales USD × Operating Margin) yang telah diverifikasi konsistensinya.",
+                "Persentase margin keuntungan operasional terhadap total pendapatan penjualan.",
+                "Jumlah unit produk Adidas yang terjual pada setiap transaksi.",
+                "Saluran distribusi penjualan ritel terstandar (In-store, Online, Outlet).",
+                "Klasifikasi 6 lini produk utama Adidas pada kategori Footwear dan Apparel.",
+                "Hierarki geografis pasar Amerika Serikat mencakup 5 wilayah (Region) dan 50 negara bagian (State).",
+                "Atribut demografi pelanggan (rentang usia 18–70 tahun dan gender Male/Female) untuk analisis segmentasi.",
+            ],
+        })
+        st.dataframe(data_dict, use_container_width=True, hide_index=True)
+
+    section("03", "Log Eksekusi Pipeline ETL", "Real-time dari etl_audit_log")
     with st.container(border=True):
         st.dataframe(df_audit, use_container_width=True, hide_index=True)
