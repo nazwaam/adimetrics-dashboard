@@ -159,15 +159,25 @@ def product_image(product_name):
 st.session_state.setdefault("nav_page", "Overview")
 
 # ==============================================================================
-# CSS (EXECUTIVE BENTO UI + TOMBOL TOGGLE SIDEBAR SELALU TERLIHAT)
+# CSS (EXECUTIVE BENTO UI + FIX IKON TOGGLE SIDEBAR)
 # ==============================================================================
 CSS = f"""
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap');
 
-html, body, .stApp, .stApp p, .stApp label, .stApp span, .stApp button,
+html, body, .stApp, .stApp p, .stApp label, .stApp button,
 .stApp input, [data-testid="stMarkdownContainer"] {{ font-family: 'Inter', sans-serif; }}
 
-/* Sembunyikan menu & footer bawaan, TAPI biarkan header transparan agar tombol sidebar tetap muncul */
+/* Kembalikan font ikon Material Symbols bawaan Streamlit agar tidak muncul teks 'e_arrow_right' */
+[data-testid="stIconMaterial"],
+button[data-testid="stExpandSidebarButton"] span,
+button[data-testid="stSidebarCollapseButton"] span,
+[data-testid="collapsedControl"] span {{
+    font-family: 'Material Symbols Rounded' !important;
+    font-weight: normal !important;
+    font-style: normal !important;
+}}
+
+/* Sembunyikan menu & footer bawaan, biarkan header transparan agar tombol sidebar tetap muncul */
 #MainMenu, footer {{ visibility: hidden; }}
 header[data-testid="stHeader"] {{
     background: transparent !important;
@@ -176,7 +186,8 @@ header[data-testid="stHeader"] {{
 [data-testid="stToolbar"] {{
     right: 1rem;
 }}
-/* Pastikan tombol buka/tutup sidebar selalu jelas terlihat */
+
+/* Styling tombol buka/tutup sidebar agar rapi dan selalu terlihat */
 button[data-testid="stExpandSidebarButton"],
 button[data-testid="stSidebarCollapseButton"],
 [data-testid="collapsedControl"] button {{
@@ -190,7 +201,10 @@ button[data-testid="stSidebarCollapseButton"],
 }}
 button[data-testid="stExpandSidebarButton"] svg,
 button[data-testid="stSidebarCollapseButton"] svg,
-[data-testid="collapsedControl"] svg {{
+[data-testid="collapsedControl"] svg,
+button[data-testid="stExpandSidebarButton"] span,
+button[data-testid="stSidebarCollapseButton"] span,
+[data-testid="collapsedControl"] span {{
     fill: {PISTACHIO} !important;
     color: {PISTACHIO} !important;
 }}
